@@ -110,26 +110,23 @@
 
     .course-tabs {
       display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding: 2px 0 10px;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding: 2px 0 8px;
       margin-bottom: 8px;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
     }
-    .course-tabs::-webkit-scrollbar { display: none; }
 
     .course-tab {
       flex: 0 0 auto;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 9px 13px;
+      gap: 6px;
+      padding: 8px 12px;
       border-radius: 12px;
       border: 1.5px solid var(--border);
       background: var(--card);
       color: var(--muted);
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-weight: 650;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -554,7 +551,7 @@
       },
       {
         id: 'ia',
-        short: 'Inteligencia Artificial',
+        short: 'IA',
         name: 'Inteligencia Artificial',
         hasExam: true,
         minNPForExam: 3.5,
@@ -962,6 +959,42 @@
       render();
     }
 
+    function liveTypeGrade(courseId, groupId, itemId, rawVal) {
+      const s = String(rawVal || '').trim().replace(',', '.');
+      if (s === '') {
+        state.grades[courseId][itemId] = null;
+      } else if (/^\d+(\.\d+)?$/.test(s)) {
+        const n = Number(s);
+        if (n >= 1.0 && n <= 7.0) state.grades[courseId][itemId] = Math.round(n * 100) / 100;
+        else return;
+      } else {
+        return;
+      }
+      saveState();
+      const course = COURSES.find(c => c.id === courseId);
+      const r = computeCourse(course);
+      const hero = document.getElementById('heroBox');
+      if (hero) hero.outerHTML = renderHero(course, r);
+      const gavg = document.getElementById(`gavg-${groupId}`);
+      if (gavg) gavg.textContent = `Prom: ${fmt(r.groupAvg[groupId])}`;
+      renderTabs();
+    }
+
+    function liveTypeExam(courseId, rawVal) {
+      const s = String(rawVal || '').trim().replace(',', '.');
+      if (s === '') state.exams[courseId] = null;
+      else if (/^\d+(\.\d+)?$/.test(s)) {
+        const n = Number(s);
+        if (n >= 1.0 && n <= 7.0) state.exams[courseId] = Math.round(n * 100) / 100;
+        else return;
+      } else return;
+      saveState();
+      const course = COURSES.find(c => c.id === courseId);
+      const r = computeCourse(course);
+      const out = document.getElementById('examResultBox');
+      if (out) out.innerHTML = renderExamResult(r);
+    }
+
     function clearOrRevert(courseId, itemId) {
       const ov = state.official[courseId][itemId];
       state.grades[courseId][itemId] = (state.grades[courseId][itemId] !== ov) ? ov : null;
@@ -1036,7 +1069,7 @@
       }
     });
 
-    function render() {
+    function renderTabs() {
       document.getElementById('courseTabs').innerHTML = COURSES.map(c => {
         const r = computeCourse(c);
         const active = state.selected === c.id;
@@ -1047,6 +1080,47 @@
           </button>
         `;
       }).join('');
+    }
+
+    function renderHero(course, r) {
+      return `
+        <section class="hero-card" id="heroBox">
+          <div class="course-title">${course.name}</div>
+          <div class="course-formula">${course.formula}</div>
+
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-label">${course.hasExam ? 'Presentación (NP)' : 'Nota Final'}</div>
+              <div class="kpi-val tabular">${fmt(r.np)}</div>
+              <div class="kpi-sub tabular">${r.isComplete ? '100% completo' : `${Math.round(r.evalW * 100)}% con nota (${r.filled}/${r.total})`}</div>
+            </div>
+            <div class="kpi-box tone-${r.tone}">
+              <div class="kpi-label">${r.rightLabel}</div>
+              <div class="kpi-val tabular text-${r.tone === 'neutral' ? 'primary' : r.tone}">${r.rightVal}</div>
+              <div class="kpi-sub">${r.rightSub}</div>
+            </div>
+          </div>
+
+          ${r.noteMsg ? `<div class="alert-line ${r.noteTone ? 'alert-' + r.noteTone : ''}">${r.noteMsg}</div>` : ''}
+        </section>
+      `;
+    }
+
+    function renderExamResult(r) {
+      const examVal = state.exams[state.selected];
+      if (examVal === null || r.np === null) return '';
+      return `
+        <div class="exam-result">
+          <span style="color:var(--muted);">Nota Final (70% NP + 30% Examen):</span>
+          <strong class="tabular ${r.finalWithExam >= 4.0 && !r.hardFail ? 'text-success' : 'text-danger'}" style="font-size:1.1rem;">
+            ${fmt(r.finalWithExam)} · ${r.finalWithExam >= 4.0 && !r.hardFail ? 'Aprueba' : 'Reprueba'}
+          </strong>
+        </div>
+      `;
+    }
+
+    function render() {
+      renderTabs();
 
       const course = COURSES.find(c => c.id === state.selected) || COURSES[0];
       const r = computeCourse(course);
@@ -1090,6 +1164,7 @@
                   placeholder="—"
                   value="${val !== null ? val : ''}"
                   onkeydown="if(event.key==='Enter') this.blur()"
+                  oninput="liveTypeGrade('${course.id}','${g.id}','${it.id}', this.value)"
                   onchange="updateGrade('${course.id}','${it.id}', this.value)"
                 />
                 ${isChanged ? `
@@ -1109,7 +1184,7 @@
                 <span>${g.name}</span>
                 <span class="weight-tag tabular">${Math.round(g.weight * 100)}%</span>
               </div>
-              <div class="category-avg tabular ${avgBad ? 'text-danger' : ''}">Prom: ${fmt(avg)}</div>
+              <div id="gavg-${g.id}" class="category-avg tabular ${avgBad ? 'text-danger' : ''}">Prom: ${fmt(avg)}</div>
             </div>
             ${rowsHtml}
           </section>
@@ -1130,18 +1205,12 @@
               placeholder="—"
               value="${examVal !== null ? examVal : ''}"
               onkeydown="if(event.key==='Enter') this.blur()"
+              oninput="liveTypeExam('${course.id}', this.value)"
               onchange="updateExam('${course.id}', this.value)"
             />
             ${examVal !== null ? `<button class="icon-btn" title="Borrar" onclick="updateExam('${course.id}','')">×</button>` : ''}
           </div>
-          ${examVal !== null && r.np !== null ? `
-            <div class="exam-result">
-              <span style="color:var(--muted);">Nota Final (70% NP + 30% Examen):</span>
-              <strong class="tabular ${r.finalWithExam >= 4.0 && !r.hardFail ? 'text-success' : 'text-danger'}" style="font-size:1.1rem;">
-                ${fmt(r.finalWithExam)} · ${r.finalWithExam >= 4.0 && !r.hardFail ? 'Aprueba' : 'Reprueba'}
-              </strong>
-            </div>
-          ` : ''}
+          <div id="examResultBox" style="width:100%;">${renderExamResult(r)}</div>
         </section>
       ` : '';
 
@@ -1158,26 +1227,7 @@
       ` : '';
 
       document.getElementById('courseView').innerHTML = `
-        <section class="hero-card">
-          <div class="course-title">${course.name}</div>
-          <div class="course-formula">${course.formula}</div>
-
-          <div class="kpi-grid">
-            <div class="kpi-box">
-              <div class="kpi-label">${course.hasExam ? 'Presentación (NP)' : 'Nota Final'}</div>
-              <div class="kpi-val tabular">${fmt(r.np)}</div>
-              <div class="kpi-sub tabular">${r.isComplete ? '100% completo' : `${Math.round(r.evalW * 100)}% con nota (${r.filled}/${r.total})`}</div>
-            </div>
-            <div class="kpi-box tone-${r.tone}">
-              <div class="kpi-label">${r.rightLabel}</div>
-              <div class="kpi-val tabular text-${r.tone === 'neutral' ? 'primary' : r.tone}">${r.rightVal}</div>
-              <div class="kpi-sub">${r.rightSub}</div>
-            </div>
-          </div>
-
-          ${r.noteMsg ? `<div class="alert-line ${r.noteTone ? 'alert-' + r.noteTone : ''}">${r.noteMsg}</div>` : ''}
-        </section>
-
+        ${renderHero(course, r)}
         ${groupsHtml}
         ${examSimHtml}
         ${criptoHelperHtml}
