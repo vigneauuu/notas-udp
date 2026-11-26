@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Calculadora de Notas UDP · 2026-2</title>
+  <style>
+    :root {
+      --bg: #f5f6fa;
+      --card: #ffffff;
+      --soft: #f0f2f8;
+      --border: #e3e6f0;
+      --border-strong: #c9d0e0;
+      --text: #111827;
+      --muted: #647087;
+      --primary: #4f46e5;
+      --primary-soft: rgba(79, 70, 229, 0.10);
+      --success: #059669;
+      --success-soft: rgba(5, 150, 105, 0.12);
+      --warning: #d97706;
+      --warning-soft: rgba(217, 119, 6, 0.12);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.12);
+      --radius: 16px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0d1017;
+      --card: #151a26;
+      --soft: #1d2436;
+      --border: #263047;
+      --border-strong: #394766;
+      --text: #f3f6fc;
+      --muted: #98a4be;
+      --primary: #818cf8;
+      --primary-soft: rgba(129, 140, 248, 0.16);
+      --success: #34d399;
+      --success-soft: rgba(52, 211, 153, 0.15);
+      --warning: #fbbf24;
+      --warning-soft: rgba(251, 191, 36, 0.15);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .app {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .header h1 {
+      font-size: 1.18rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .header-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 0.78rem;
+      font-weight: 650;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover { background: var(--soft); border-color: var(--border-strong); }
+    .btn-sm { padding: 5px 9px; font-size: 0.74rem; border-radius: 8px; }
+    .btn-primary-soft { background: var(--primary-soft); color: var(--primary); border-color: transparent; }
+    .btn-danger-soft { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+
+    .course-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 0 10px;
+      margin-bottom: 8px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .course-tabs::-webkit-scrollbar { display: none; }
+
+    .course-tab {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 13px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 650;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .course-tab:hover { border-color: var(--border-strong); color: var(--text); }
+
+    .course-tab.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--text);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .dot-success { background: var(--success); }
+    .dot-warning { background: var(--warning); }
+    .dot-danger  { background: var(--danger); }
+    .dot-neutral { background: var(--primary); }
+
+    .hero-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .course-title {
+      font-size: 1.08rem;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .course-formula {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .kpi-box {
+      background: var(--soft);
+      border-radius: 13px;
+      padding: 13px 14px;
+      border: 1px solid transparent;
+    }
+
+    .kpi-box.tone-success { background: var(--success-soft); border-color: rgba(5, 150, 105, 0.22); }
+    .kpi-box.tone-warning { background: var(--warning-soft); border-color: rgba(217, 119, 6, 0.24); }
+    .kpi-box.tone-danger  { background: var(--danger-soft);  border-color: rgba(220, 38, 38, 0.24); }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+
+    .kpi-val {
+      font-size: 1.85rem;
+      font-weight: 850;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-top: 3px;
+    }
+
+    .kpi-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 3px;
+      line-height: 1.3;
+    }
+
+    .text-success { color: var(--success); }
+    .text-warning { color: var(--warning); }
+    .text-danger  { color: var(--danger); }
+    .text-primary { color: var(--primary); }
+
+    .alert-line {
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--soft);
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .alert-line.alert-danger  { background: var(--danger-soft);  color: var(--danger);  font-weight: 600; }
+    .alert-line.alert-warning { background: var(--warning-soft); color: var(--warning); font-weight: 600; }
+    .alert-line.alert-success { background: var(--success-soft); color: var(--success); font-weight: 600; }
+
+    .category-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .category-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 16px;
+      background: var(--soft);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .category-title {
+      font-size: 0.86rem;
+      font-weight: 750;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .weight-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--card);
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .category-avg {
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+
+    .eval-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .eval-row:last-child { border-bottom: none; }
+    .eval-row.is-supposed { background: var(--primary-soft); }
+
+    .eval-left { min-width: 0; flex: 1; }
+
+    .eval-name-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .eval-name {
+      font-size: 0.9rem;
+      font-weight: 650;
+    }
+
+    .pill {
+      font-size: 0.69rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .pill-pending  { background: var(--soft); color: var(--muted); }
+    .pill-supposed { background: var(--primary); color: #fff; }
+
+    .eval-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .eval-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .grade-input {
+      width: 72px;
+      height: 40px;
+      text-align: center;
+      font-size: 1rem;
+      font-weight: 800;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--card);
+      color: var(--text);
+      outline: none;
+    }
+
+    .grade-input.is-empty {
+      border-style: dashed;
+      font-weight: 600;
+    }
+
+    .grade-input.is-changed {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .grade-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .icon-btn:hover { background: var(--soft); color: var(--text); }
+
+    .exam-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .exam-result {
+      width: 100%;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+    }
+
+    details.helper {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-size: 0.82rem;
+    }
+    details.helper summary {
+      cursor: pointer;
+      font-weight: 650;
+      color: var(--muted);
+    }
+    .helper-body {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 650;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div>
+        <h1>Notas UDP · 2026-2</h1>
+        <div class="header-sub">Edita cualquier nota o supone pendientes</div>
+      </div>
+      <div class="header-actions">
+        <button class="btn" onclick="copyShareLink()" title="Copia tu link actualizado para sincronizar entre PC y celular">🔗 Copiar link</button>
+        <button class="btn" id="themeBtn" onclick="toggleTheme()">🌙</button>
+      </div>
+    </header>
+
+    <nav class="course-tabs" id="courseTabs"></nav>
+    <main id="courseView"></main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'udp_notas_ghpages_2026_2_v1';
+
+    // Generic UDP 2026-2 syllabus formulas only (no personal grades stored in repo)
+    const COURSES = [
+      {
+        id: 'arq',
+        short: 'Arquitectura',
+        name: 'Arquitectura de Software',
+        hasExam: true,
+        minNPForExam: 3.5,
+        formula: '25% S1 + 25% S2 + 25% Controles + 25% Proyecto · Examen 30%',
+        groups: [
+          {
+            id: 'controles', name: 'Controles', weight: 0.25,
+            items: [
+              { id: 'c1', name: 'Control 1', w: 0.50 },
+              { id: 'c2', name: 'Control 2', w: 0.50 }
+            ]
+          },
+          {
+            id: 'solemnes', name: 'Solemnes', weight: 0.50,
+            items: [
+              { id: 's1', name: 'Solemne 1', w: 0.50 },
+              { id: 's2', name: 'Solemne 2', w: 0.50 }
+            ]
+          },
+          {
+            id: 'proyecto', name: 'Proyecto', weight: 0.25, minGroup: 4.0,
+            items: [
+              { id: 'p1', name: 'Primer Informe (10%)', w: 0.10 },
+              { id: 'p2', name: 'Presentación Proyecto (35%)', w: 0.35 },
+              { id: 'p3', name: 'Tercer Informe (10%)', w: 0.10 },
+              { id: 'p4', name: 'Presentación Final (45%)', w: 0.45, meta: 'PPT 30 nov · Pres. 1 dic' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'cripto',
+        short: 'Criptografía',
+        name: 'Criptografía y Seguridad en Redes',
+        hasExam: true,
+        minNPForExam: 3.5,
+        hasRubricHelper: true,
+        formula: '25% S1 + 25% S2 + 20% Controles + 30% Labs (4) · Examen 30%',
+        groups: [
+          {
+            id: 'controles', name: 'Controles', weight: 0.20,
+            items: [
+              { id: 'c1', name: 'Control 1', w: 0.50 },
+              { id: 'c2', name: 'Control 2', w: 0.50 }
+            ]
+          },
+          {
+            id: 'solemnes', name: 'Solemnes', weight: 0.50,
+            items: [
+              { id: 's1', name: 'Solemne 1', w: 0.50 },
+              { id: 's2', name: 'Solemne 2', w: 0.50 }
+            ]
+          },
+          {
+            id: 'labs', name: 'Laboratorios', weight: 0.30, minGroup: 4.0,
+            items: [
+              { id: 'l1', name: 'Laboratorio 1', w: 0.25, meta: 'Escala 0–60 pts → 1.0–7.0' },
+              { id: 'l2', name: 'Laboratorio 2', w: 0.25, meta: 'Escala 0–60 pts → 1.0–7.0' },
+              { id: 'l3', name: 'Laboratorio 3', w: 0.25, meta: 'Escala 0–60 pts → 1.0–7.0' },
+              { id: 'l4', name: 'Laboratorio 4', w: 0.25, meta: 'Escala 0–60 pts → 1.0–7.0' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'cfg',
+        short: 'Ed. Superior',
+        name: 'Educación Superior en Chile',
+        hasExam: false,
+        hasCfgReplacement: true,
+        formula: '50% Trabajo Grupal + 25% Ensayo + 25% Presentación · Sin examen',
+        groups: [
+          {
+            id: 'evals', name: 'Trabajos y Presentación', weight: 1.0,
+            items: [
+              { id: 'tg', name: 'Trabajo Grupal U1 y U2 (Coef. 2)', w: 0.50 },
+              { id: 'en', name: 'Ensayo Individual', w: 0.25, meta: 'Puede reemplazar 25% del Trabajo Grupal' },
+              { id: 'pr', name: 'Presentación Grupal', w: 0.25, meta: '30 nov / 3 dic / 7 dic' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'ia',
+        short: 'Inteligencia Artificial',
+        name: 'Inteligencia Artificial',
+        hasExam: true,
+        minNPForExam: 3.5,
+        formula: '30% S1 + 30% S2 + 20% Controles + 20% Tareas · Examen 30%',
+        groups: [
+          {
+            id: 'controles', name: 'Controles', weight: 0.20,
+            items: [
+              { id: 'c1', name: 'Control 1', w: 0.25 },
+              { id: 'c2', name: 'Control 2', w: 0.25 },
+              { id: 'c3', name: 'Control 3', w: 0.25 },
+              { id: 'c4', name: 'Control 4', w: 0.25 }
+            ]
+          },
+          {
+            id: 'solemnes', name: 'Solemnes', weight: 0.60,
+            items: [
+              { id: 's1', name: 'Solemne 1', w: 0.50 },
+              { id: 's2', name: 'Solemne 2', w: 0.50, meta: 'Lun 30 nov' }
+            ]
+          },
+          {
+            id: 'tareas', name: 'Tareas', weight: 0.20, minGroup: 4.0,
+            items: [
+              { id: 't1', name: 'Tarea 1', w: 1/3 },
+              { id: 't2', name: 'Tarea 2', w: 1/3 },
+              { id: 't3', name: 'Tarea 3', w: 1/3, meta: 'Dom 29 nov 23:59 (sin atraso)' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'inalambricas',
+        short: 'Inalámbricas',
+        name: 'Tecnologías Inalámbricas',
+        hasExam: true,
+        minNPForExam: null,
+        formula: '42% Solemnes + 28% Controles + 30% Labs · Examen 30%',
+        groups: [
+          {
+            id: 'controles', name: 'Controles', weight: 0.28,
+            items: [
+              { id: 'c1', name: 'Control 1', w: 0.25 },
+              { id: 'c2', name: 'Control 2', w: 0.25 },
+              { id: 'c3', name: 'Control 3', w: 0.25 },
+              { id: 'c4', name: 'Control 4', w: 0.25, meta: 'Mar 1 dic' }
+            ]
+          },
+          {
+            id: 'solemnes', name: 'Solemnes', weight: 0.42,
+            items: [
+              { id: 's1', name: 'Solemne 1', w: 0.50 },
+              { id: 's2', name: 'Solemne 2', w: 0.50 }
+            ]
+          },
+          {
+            id: 'labs', name: 'Laboratorios', weight: 0.30, minGroup: 4.0,
+            items: [
+              { id: 'l1', name: 'Laboratorio 1', w: 0.20 },
+              { id: 'l2', name: 'Laboratorio 2', w: 0.20 },
+              { id: 'l3', name: 'Laboratorio 3', w: 0.20 },
+              { id: 'l4', name: 'Laboratorio 4', w: 0.20 },
+              { id: 'l5', name: 'Laboratorio 5', w: 0.20 }
+            ]
+          }
+        ]
+      }
+    ];
+
+    function buildEmptyMap() {
+      const m = {};
+      COURSES.forEach(c => {
+        m[c.id] = {};
+        c.groups.forEach(g => g.items.forEach(it => { m[c.id][it.id] = null; }));
+      });
+      return m;
+    }
+
+    function buildEmptyState() {
+      const exams = {};
+      COURSES.forEach(c => { exams[c.id] = null; });
+      return {
+        selected: 'arq',
+        theme: window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+        official: buildEmptyMap(),
+        grades: buildEmptyMap(),
+        exams,
+        flags: { inalAtt: true },
+        lastHash: ''
+      };
+    }
+
+    function encodeHash(st) {
+      const o = {};
+      const g = {};
+      const e = {};
+      COURSES.forEach(c => {
+        const co = {};
+        const cg = {};
+        c.groups.forEach(gr => gr.items.forEach(it => {
+          const ov = st.official[c.id][it.id];
+          const gv = st.grades[c.id][it.id];
+          if (ov !== null) co[it.id] = ov;
+          if (gv !== ov) cg[it.id] = gv;
+        }));
+        if (Object.keys(co).length) o[c.id] = co;
+        if (Object.keys(cg).length) g[c.id] = cg;
+        if (st.exams[c.id] !== null) e[c.id] = st.exams[c.id];
+      });
+      const payload = { o };
+      if (Object.keys(g).length) payload.g = g;
+      if (Object.keys(e).length) payload.e = e;
+      if (st.selected) payload.s = st.selected;
+      if (st.flags && st.flags.inalAtt === false) payload.a = { inalAtt: false };
+      const bytes = new TextEncoder().encode(JSON.stringify(payload));
+      let bin = '';
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeHash(hashStr) {
+      try {
+        const pad = '='.repeat((4 - (hashStr.length % 4)) % 4);
+        const b64 = hashStr.replace(/-/g, '+').replace(/_/g, '/') + pad;
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return JSON.parse(new TextDecoder().decode(bytes));
+      } catch { return null; }
+    }
+
+    function applyHashToState(baseState, hashRaw) {
+      const parsed = decodeHash(hashRaw);
+      if (!parsed) return baseState;
+      const official = buildEmptyMap();
+      const grades = buildEmptyMap();
+      const exams = {};
+      COURSES.forEach(c => {
+        exams[c.id] = (parsed.e && parsed.e[c.id] !== undefined) ? parsed.e[c.id] : null;
+        c.groups.forEach(gr => gr.items.forEach(it => {
+          const ov = (parsed.o && parsed.o[c.id] && Object.prototype.hasOwnProperty.call(parsed.o[c.id], it.id))
+            ? parsed.o[c.id][it.id] : null;
+          official[c.id][it.id] = ov;
+          if (parsed.g && parsed.g[c.id] && Object.prototype.hasOwnProperty.call(parsed.g[c.id], it.id)) {
+            grades[c.id][it.id] = parsed.g[c.id][it.id];
+          } else {
+            grades[c.id][it.id] = ov;
+          }
+        }));
+      });
+      return {
+        ...baseState,
+        selected: parsed.s || baseState.selected,
+        official,
+        grades,
+        exams,
+        flags: { inalAtt: !(parsed.a && parsed.a.inalAtt === false) },
+        lastHash: hashRaw
+      };
+    }
+
+    function loadState() {
+      let st = buildEmptyState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          st = {
+            ...st,
+            ...p,
+            official: buildEmptyMap(),
+            grades: buildEmptyMap(),
+            exams: { ...st.exams, ...(p.exams || {}) },
+            flags: { inalAtt: true, ...(p.flags || {}) }
+          };
+          COURSES.forEach(c => {
+            c.groups.forEach(g => g.items.forEach(it => {
+              if (p.official && p.official[c.id] && Object.prototype.hasOwnProperty.call(p.official[c.id], it.id)) {
+                st.official[c.id][it.id] = p.official[c.id][it.id];
+              }
+              if (p.grades && p.grades[c.id] && Object.prototype.hasOwnProperty.call(p.grades[c.id], it.id)) {
+                st.grades[c.id][it.id] = p.grades[c.id][it.id];
+              }
+            }));
+          });
+        }
+      } catch {}
+
+      const h = location.hash || '';
+      if (h.startsWith('#n=')) {
+        const hashRaw = h.slice(3);
+        if (hashRaw && hashRaw !== st.lastHash) {
+          st = applyHashToState(st, hashRaw);
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch {}
+        }
+      }
+      return st;
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function parseGrade(raw) {
+      if (raw === '' || raw === null || raw === undefined) return null;
+      const s = String(raw).trim().replace(',', '.');
+      if (!s) return null;
+      const n = Number(s);
+      if (Number.isNaN(n)) return null;
+      return Math.min(7.0, Math.max(1.0, Math.round(n * 100) / 100));
+    }
+
+    const fmt = (v, d = 2) => (v === null || v === undefined || Number.isNaN(v)) ? '—' : v.toFixed(d);
+
+    function computeCourse(course) {
+      const gMap = state.grades[course.id];
+      const oMap = state.official[course.id];
+      const examVal = state.exams[course.id];
+      const target = 4.0;
+
+      let cfgReplaced = false;
+      const itemW = {};
+      if (course.hasCfgReplacement) {
+        if (gMap.tg !== null && gMap.en !== null && gMap.en > gMap.tg) {
+          cfgReplaced = true;
+          itemW.tg = 0.25; itemW.en = 0.50; itemW.pr = 0.25;
+        } else {
+          itemW.tg = 0.50; itemW.en = 0.25; itemW.pr = 0.25;
+        }
+      } else {
+        course.groups.forEach(g => g.items.forEach(it => { itemW[it.id] = g.weight * it.w; }));
+      }
+
+      const groupAvg = {}, groupComplete = {}, groupMinItem = {};
+      let accum = 0, evalW = 0, filled = 0, total = 0;
+
+      course.groups.forEach(g => {
+        let sum = 0, wSum = 0, all = true, minI = Infinity;
+        g.items.forEach(it => {
+          total++;
+          const v = gMap[it.id];
+          const w = itemW[it.id];
+          if (v !== null) {
+            filled++;
+            accum += v * w;
+            evalW += w;
+            sum += v * w;
+            wSum += w;
+            if (v < minI) minI = v;
+          } else {
+            all = false;
+          }
+        });
+        groupAvg[g.id] = wSum > 0 ? sum / wSum : null;
+        groupComplete[g.id] = all;
+        groupMinItem[g.id] = minI === Infinity ? null : minI;
+      });
+
+      const pendW = Math.max(0, 1 - evalW);
+      const isComplete = pendW < 1e-6;
+      const np = evalW > 0 ? accum / evalW : null;
+      const minNP = accum + pendW * 1.0;
+      const maxNP = accum + pendW * 7.0;
+      const needPend = (goal) => (!isComplete && pendW > 1e-6) ? (goal - accum) / pendW : null;
+
+      let hardFail = null, exempt = false, noteMsg = '', noteTone = '';
+
+      if (course.id === 'arq') {
+        if (groupComplete.proyecto && groupAvg.proyecto < 4.0) hardFail = `Reprueba por Proyecto < 4.0 (${fmt(groupAvg.proyecto)})`;
+        else if (isComplete && np < 3.5) hardFail = `NP ${fmt(np)} < 3.5 (mínimo para rendir examen)`;
+        exempt = isComplete && np >= 5.0 && gMap.s1 >= 4.0 && gMap.s2 >= 4.0 && groupAvg.proyecto >= 4.0;
+        if (!hardFail && !exempt) noteMsg = 'Requisito: Proyecto ≥ 4.0 y NP ≥ 3.5 para examen. Eximición: NP ≥ 5.0 y todo ≥ 4.0.';
+      }
+      if (course.id === 'cripto') {
+        if (groupComplete.labs && groupAvg.labs < 4.0) hardFail = `Reprueba por Labs < 4.0 (${fmt(groupAvg.labs)})`;
+        else if (isComplete && np < 3.5) hardFail = `NP ${fmt(np)} < 3.5 (mínimo para rendir examen)`;
+        exempt = isComplete && np >= 5.0 && groupAvg.labs >= 4.0 && groupMinItem.labs >= 4.0;
+        if (!hardFail && !exempt) noteMsg = 'Requisito: Promedio Labs ≥ 4.0 y NP ≥ 3.5 para examen. Eximición: NP ≥ 5.0 y todos los labs ≥ 4.0.';
+      }
+      if (course.id === 'ia') {
+        if (groupComplete.tareas && groupAvg.tareas < 4.0) hardFail = `Sin derecho a examen por Tareas < 4.0 (${fmt(groupAvg.tareas)})`;
+        else if (isComplete && np < 3.5) hardFail = `NP ${fmt(np)} < 3.5 (mínimo para rendir examen)`;
+        exempt = isComplete && np >= 5.0 && groupAvg.tareas >= 5.5 && groupMinItem.tareas >= 4.0;
+        if (!hardFail && !exempt) noteMsg = 'Requisito examen: NP ≥ 3.5 y Promedio Tareas ≥ 4.0. Eximición: NP ≥ 5.0 y NT ≥ 5.5.';
+      }
+      if (course.id === 'inalambricas') {
+        if (groupComplete.labs && groupAvg.labs < 4.0) hardFail = `Reprueba por Labs < 4.0 (${fmt(groupAvg.labs)})`;
+        const attOk = state.flags && state.flags.inalAtt !== false;
+        exempt = isComplete && np >= 5.0 && groupComplete.labs && groupMinItem.labs >= 4.0 && attOk;
+        noteMsg = attOk
+          ? 'Labs ≥ 4.0 obligatorio. Eximición: NP ≥ 5.0, todos los labs ≥ 4.0 y > 80% asistencia cátedra.'
+          : 'Asistencia cátedra < 80% → vas a examen (ayudantía eximida). Labs ≥ 4.0 obligatorio.';
+      }
+      if (course.id === 'cfg') {
+        noteMsg = cfgReplaced
+          ? 'Reemplazo activado: el Ensayo reemplaza 25% del Trabajo Grupal. Asistencia mínima 70%.'
+          : 'Sin examen final · Asistencia mínima 70%. Si el Ensayo supera al Trabajo Grupal reemplaza un 25%.';
+      }
+
+      const examNeeded = (course.hasExam && np !== null) ? (target - 0.7 * np) / 0.3 : null;
+      const finalWithExam = (course.hasExam && np !== null && examVal !== null) ? (0.7 * np + 0.3 * examVal) : null;
+
+      let rightLabel = 'Necesitas en Examen', rightVal = '—', rightSub = 'Ingresa notas abajo', tone = 'neutral';
+
+      if (np === null) {
+        rightVal = '—';
+        rightSub = 'Ingresa tus notas para calcular';
+      } else if (!course.hasExam) {
+        rightLabel = isComplete ? 'Resultado' : 'Mínimo Final';
+        if (isComplete) {
+          rightVal = np >= target ? 'Aprobado' : 'Reprobado';
+          rightSub = `Nota final ${fmt(np)}`;
+          tone = np >= target ? 'success' : 'danger';
+        } else if (minNP >= target) {
+          rightVal = 'Aprobado';
+          rightSub = `Incluso con 1.0 cierras en ${fmt(minNP)}`;
+          tone = 'success';
+          noteTone = 'success';
+        } else {
+          const r = needPend(target);
+          rightLabel = 'Necesitas en Pres.';
+          rightVal = r > 7 ? '> 7.0' : fmt(r);
+          rightSub = 'Para cerrar con 4.0';
+          tone = r <= 4.5 ? 'success' : (r <= 7 ? 'warning' : 'danger');
+        }
+      } else if (hardFail) {
+        rightLabel = 'Estado';
+        rightVal = 'Reprueba';
+        rightSub = hardFail;
+        tone = 'danger';
+        noteMsg = hardFail;
+        noteTone = 'danger';
+      } else if (exempt) {
+        rightLabel = 'Estado';
+        rightVal = 'Eximido';
+        rightSub = `Cierras con ${fmt(np)} sin examen`;
+        tone = 'success';
+        noteMsg = '¡Cumples todos los requisitos de eximición!';
+        noteTone = 'success';
+      } else if (course.minNPForExam && np < course.minNPForExam) {
+        if (!isComplete && maxNP >= course.minNPForExam) {
+          const req35 = needPend(course.minNPForExam);
+          rightVal = examNeeded > 7 ? '> 7.0' : fmt(examNeeded);
+          rightSub = 'Ojo: NP actual < 3.5';
+          tone = 'danger';
+          noteMsg = `Con tus notas actuales tu NP es ${fmt(np)} (< 3.5). Necesitas promediar ${fmt(req35)} en lo pendiente (${Math.round(pendW * 100)}%) para llegar a NP 3.5 y poder dar examen.`;
+          noteTone = 'danger';
+        } else {
+          rightLabel = 'Derecho a Examen';
+          rightVal = 'No alcanza';
+          rightSub = `NP máx. ${fmt(maxNP)} (< 3.5)`;
+          tone = 'danger';
+          noteTone = 'danger';
+        }
+      } else if (examNeeded !== null) {
+        if (examNeeded <= 1.0) {
+          rightVal = '1.00';
+          rightSub = isComplete ? 'Apruebas incluso con 1.0' : `Con tu NP actual (${Math.round(evalW * 100)}% eval.)`;
+          tone = 'success';
+        } else if (examNeeded > 7.0) {
+          rightVal = '> 7.0';
+          rightSub = `Cálculo: ${fmt(examNeeded)} (debes subir NP)`;
+          tone = 'danger';
+        } else {
+          rightVal = fmt(examNeeded);
+          rightSub = isComplete ? 'Para aprobar con 4.0' : `Con tu NP actual (${Math.round(evalW * 100)}% eval.)`;
+          tone = examNeeded <= 4.0 ? 'success' : (examNeeded <= 5.5 ? 'warning' : 'danger');
+        }
+      }
+
+      let hasChanges = examVal !== null;
+      course.groups.forEach(g => g.items.forEach(it => {
+        if (gMap[it.id] !== oMap[it.id]) hasChanges = true;
+      }));
+
+      return {
+        itemW, groupAvg, evalW, pendW, isComplete, np, minNP, maxNP,
+        examNeeded, finalWithExam, rightLabel, rightVal, rightSub,
+        tone, noteMsg, noteTone, filled, total, hasChanges, hardFail
+      };
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.getElementById('themeBtn').textContent = state.theme === 'dark' ? '☀️' : '🌙';
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      applyTheme();
+    }
+
+    function selectCourse(id) {
+      state.selected = id;
+      saveState();
+      render();
+    }
+
+    function updateGrade(courseId, itemId, rawVal) {
+      state.grades[courseId][itemId] = parseGrade(rawVal);
+      saveState();
+      render();
+    }
+
+    function clearOrRevert(courseId, itemId) {
+      const ov = state.official[courseId][itemId];
+      state.grades[courseId][itemId] = (state.grades[courseId][itemId] !== ov) ? ov : null;
+      saveState();
+      render();
+    }
+
+    function updateExam(courseId, rawVal) {
+      state.exams[courseId] = parseGrade(rawVal);
+      saveState();
+      render();
+    }
+
+    function resetCourseToOfficial(courseId) {
+      const c = COURSES.find(x => x.id === courseId);
+      c.groups.forEach(g => g.items.forEach(it => {
+        state.grades[courseId][it.id] = state.official[courseId][it.id];
+      }));
+      state.exams[courseId] = null;
+      saveState();
+      render();
+      showToast('Notas originales restauradas');
+    }
+
+    function convertCriptoPts(val) {
+      const p = Math.max(0, Math.min(60, Number(val) || 0));
+      const g = Math.round((1.0 + p / 10) * 100) / 100;
+      const out = document.getElementById('criptoConvOut');
+      if (out) out.textContent = g.toFixed(2);
+      return g;
+    }
+
+    function applyCriptoConvToLab4() {
+      const inp = document.getElementById('criptoPtsInput');
+      const g = Math.round(convertCriptoPts(inp ? inp.value : 0) * 10) / 10;
+      state.grades.cripto.l4 = Math.min(7.0, Math.max(1.0, g));
+      saveState();
+      render();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    function copyShareLink() {
+      const encoded = encodeHash(state);
+      state.lastHash = encoded;
+      saveState();
+      const url = `${location.origin}${location.pathname}#n=${encoded}`;
+      history.replaceState(null, '', `#n=${encoded}`);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast('Link copiado con tus notas actuales')).catch(() => showToast('URL actualizada en la barra'));
+      } else {
+        showToast('URL actualizada en la barra');
+      }
+    }
+
+    window.addEventListener('hashchange', () => {
+      const h = location.hash || '';
+      if (h.startsWith('#n=')) {
+        const hashRaw = h.slice(3);
+        if (hashRaw && hashRaw !== state.lastHash) {
+          state = applyHashToState(state, hashRaw);
+          saveState();
+          render();
+          showToast('Notas cargadas desde el link');
+        }
+      }
+    });
+
+    function render() {
+      document.getElementById('courseTabs').innerHTML = COURSES.map(c => {
+        const r = computeCourse(c);
+        const active = state.selected === c.id;
+        return `
+          <button class="course-tab ${active ? 'active' : ''}" onclick="selectCourse('${c.id}')">
+            <span class="status-dot dot-${r.tone}"></span>
+            <span>${c.short}</span>
+          </button>
+        `;
+      }).join('');
+
+      const course = COURSES.find(c => c.id === state.selected) || COURSES[0];
+      const r = computeCourse(course);
+      const gMap = state.grades[course.id];
+      const oMap = state.official[course.id];
+      const examVal = state.exams[course.id];
+
+      const groupsHtml = course.groups.map(g => {
+        const avg = r.groupAvg[g.id];
+        const avgBad = avg !== null && g.minGroup && avg < g.minGroup;
+
+        const rowsHtml = g.items.map(it => {
+          const val = gMap[it.id];
+          const off = oMap[it.id];
+          const isEmpty = val === null;
+          const isSupposed = val !== null && off === null;
+          const isEdited = val !== null && off !== null && val !== off;
+          const isChanged = val !== off;
+          const effPct = Math.round(r.itemW[it.id] * 1000) / 10;
+
+          let pill = '';
+          if (isEmpty) pill = `<span class="pill pill-pending">Pendiente</span>`;
+          else if (isSupposed) pill = `<span class="pill pill-supposed">Supuesta</span>`;
+          else if (isEdited) pill = `<span class="pill pill-supposed">Editada (orig. ${fmt(off, 1)})</span>`;
+
+          return `
+            <div class="eval-row ${isSupposed || isEdited ? 'is-supposed' : ''}">
+              <div class="eval-left">
+                <div class="eval-name-line">
+                  <span class="eval-name">${it.name}</span>
+                  <span class="pill pill-pending tabular">${effPct}%</span>
+                  ${pill}
+                </div>
+                ${it.meta ? `<div class="eval-meta">${it.meta}</div>` : ''}
+              </div>
+              <div class="eval-right">
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  class="grade-input tabular ${isEmpty ? 'is-empty' : ''} ${isSupposed || isEdited ? 'is-changed' : ''}"
+                  placeholder="—"
+                  value="${val !== null ? val : ''}"
+                  onkeydown="if(event.key==='Enter') this.blur()"
+                  onchange="updateGrade('${course.id}','${it.id}', this.value)"
+                />
+                ${isChanged ? `
+                  <button class="icon-btn" title="${off === null ? 'Borrar supuesto' : 'Volver a nota original'}" onclick="clearOrRevert('${course.id}','${it.id}')">${off === null ? '×' : '↺'}</button>
+                ` : (val !== null ? `
+                  <button class="icon-btn" title="Dejar vacía" onclick="clearOrRevert('${course.id}','${it.id}')">×</button>
+                ` : `<span style="width:30px;"></span>`)}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <section class="category-card">
+            <div class="category-head">
+              <div class="category-title">
+                <span>${g.name}</span>
+                <span class="weight-tag tabular">${Math.round(g.weight * 100)}%</span>
+              </div>
+              <div class="category-avg tabular ${avgBad ? 'text-danger' : ''}">Prom: ${fmt(avg)}</div>
+            </div>
+            ${rowsHtml}
+          </section>
+        `;
+      }).join('');
+
+      const examSimHtml = course.hasExam ? `
+        <section class="exam-card">
+          <div>
+            <div style="font-size:0.9rem;font-weight:750;">Probar nota en el Examen (30%)</div>
+            <div style="font-size:0.76rem;color:var(--muted);">Simula cuánto cerrarías de Nota Final</div>
+          </div>
+          <div class="eval-right">
+            <input
+              type="text"
+              inputmode="decimal"
+              class="grade-input tabular ${examVal === null ? 'is-empty' : 'is-changed'}"
+              placeholder="—"
+              value="${examVal !== null ? examVal : ''}"
+              onkeydown="if(event.key==='Enter') this.blur()"
+              onchange="updateExam('${course.id}', this.value)"
+            />
+            ${examVal !== null ? `<button class="icon-btn" title="Borrar" onclick="updateExam('${course.id}','')">×</button>` : ''}
+          </div>
+          ${examVal !== null && r.np !== null ? `
+            <div class="exam-result">
+              <span style="color:var(--muted);">Nota Final (70% NP + 30% Examen):</span>
+              <strong class="tabular ${r.finalWithExam >= 4.0 && !r.hardFail ? 'text-success' : 'text-danger'}" style="font-size:1.1rem;">
+                ${fmt(r.finalWithExam)} · ${r.finalWithExam >= 4.0 && !r.hardFail ? 'Aprueba' : 'Reprueba'}
+              </strong>
+            </div>
+          ` : ''}
+        </section>
+      ` : '';
+
+      const criptoHelperHtml = course.hasRubricHelper ? `
+        <details class="helper">
+          <summary>Conversor de rúbrica de Laboratorios (0–60 pts → nota 1.0–7.0)</summary>
+          <div class="helper-body">
+            <span>Puntaje (0–60):</span>
+            <input id="criptoPtsInput" type="number" min="0" max="60" step="0.5" value="48" oninput="convertCriptoPts(this.value)" class="grade-input tabular" style="width:74px;height:34px;" />
+            <span>= Nota <strong id="criptoConvOut" class="tabular text-primary">5.80</strong></span>
+            <button class="btn btn-sm btn-primary-soft" onclick="applyCriptoConvToLab4()">Poner en Lab 4</button>
+          </div>
+        </details>
+      ` : '';
+
+      document.getElementById('courseView').innerHTML = `
+        <section class="hero-card">
+          <div class="course-title">${course.name}</div>
+          <div class="course-formula">${course.formula}</div>
+
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-label">${course.hasExam ? 'Presentación (NP)' : 'Nota Final'}</div>
+              <div class="kpi-val tabular">${fmt(r.np)}</div>
+              <div class="kpi-sub tabular">${r.isComplete ? '100% completo' : `${Math.round(r.evalW * 100)}% con nota (${r.filled}/${r.total})`}</div>
+            </div>
+            <div class="kpi-box tone-${r.tone}">
+              <div class="kpi-label">${r.rightLabel}</div>
+              <div class="kpi-val tabular text-${r.tone === 'neutral' ? 'primary' : r.tone}">${r.rightVal}</div>
+              <div class="kpi-sub">${r.rightSub}</div>
+            </div>
+          </div>
+
+          ${r.noteMsg ? `<div class="alert-line ${r.noteTone ? 'alert-' + r.noteTone : ''}">${r.noteMsg}</div>` : ''}
+        </section>
+
+        ${groupsHtml}
+        ${examSimHtml}
+        ${criptoHelperHtml}
+
+        <div class="footer-bar">
+          <span>Tus notas solo se guardan en tu dispositivo o en tu link privado.</span>
+          ${r.hasChanges ? `<button class="btn btn-sm btn-danger-soft" onclick="resetCourseToOfficial('${course.id}')">Restaurar notas originales</button>` : ''}
+        </div>
+      `;
+    }
+
+    applyTheme();
+    render();
+  </script>
+</body>
+</html>
