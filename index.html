@@ -448,7 +448,7 @@
         <div class="header-sub">Edita cualquier nota o supone pendientes</div>
       </div>
       <div class="header-actions">
-        <button class="btn" onclick="copyShareLink()" title="Copia tu link actualizado para sincronizar entre PC y celular">🔗 Copiar link</button>
+        <button class="btn" onclick="copyShareLink()" title="Copia un enlace con las notas actuales de todos los ramos">🔗 Copiar link</button>
         <button class="btn" id="themeBtn" onclick="toggleTheme()">🌙</button>
       </div>
     </header>
@@ -1233,7 +1233,7 @@
         ${criptoHelperHtml}
 
         <div class="footer-bar">
-          <span>Tus notas solo se guardan en tu dispositivo o en tu link privado.</span>
+          <span>Tus notas se guardan en este navegador. Quien tenga el enlace podrá verlas todas.</span>
           ${r.hasChanges ? `<button class="btn btn-sm btn-danger-soft" onclick="resetCourseToOfficial('${course.id}')">Restaurar notas originales</button>` : ''}
         </div>
       `;
